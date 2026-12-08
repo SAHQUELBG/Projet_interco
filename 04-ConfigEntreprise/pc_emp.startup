@@ -1,0 +1,6 @@
+#!/bin/bash
+
+ip link set eth0 up
+
+# laisser le temps à srv_dhcp de demarrer
+(sleep 2 && dhclient eth0) &
