@@ -1,0 +1,13 @@
+# Interface Wan de T2
+ip link set eth0 up
+ip addr add 120.0.106.2/24
+ip route add default via 120.0.106.1 #envoie vers le routeur T2
+
+# Interface LAN Site secondaire
+ip link set eth1 up
+ip addr add 10.9.100.1/24 dev eth1
+
+sysctl -w net.ipv4.ip_forward=1 #routage ipv4
+
+
+

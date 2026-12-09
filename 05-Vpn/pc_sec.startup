@@ -1,0 +1,7 @@
+#!/bin/bash
+
+ip link set eth0 up
+ip addr add 10.9.100.10/24 dev eth0 #adresse Ip du site secondaire
+ip route add default via 10.9.100.1 #route default vers eth1 gw_site9_sec
+
+echo -e "search groupe9.ent\nnameserver 10.9.20.10" > /etc/resolv.conf #configure l'annuaire téléphonique (dns) du pc
