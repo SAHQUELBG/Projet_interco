@@ -1,5 +1,6 @@
 #!/bin/bash
 
 ip link set eth0 up
+ip route add default via 10.9.30.1
 
 (sleep 2 && dhclient eth0) &
