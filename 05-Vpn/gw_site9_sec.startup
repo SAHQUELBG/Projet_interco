@@ -2,7 +2,7 @@
 
 # Interface Wan de T2
 ip link set eth0 up
-ip addr add 120.0.106.2/24
+ip addr add 120.0.106.2/24 dev eth0
 ip route add default via 120.0.106.1 #envoie vers le routeur T2
 
 # Interface LAN Site secondaire
