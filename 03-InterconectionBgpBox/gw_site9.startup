@@ -1,0 +1,76 @@
+#!/bin/bash
+
+# Interface WAN vers R1
+ip addr add 120.0.146.2/24 dev eth0
+ip link set eth0 up
+ip route add default via 120.0.146.1
+
+#  Sous interfaces 802.1Q sur le trunk eth1
+ip link set eth1 up
+
+ip link add link eth1 name eth1.10 type vlan id 10
+ip addr add 10.9.10.1/24 dev eth1.10
+ip link set eth1.10 up
+
+ip link add link eth1 name eth1.20 type vlan id 20
+ip addr add 10.9.20.1/24 dev eth1.20
+ip link set eth1.20 up
+
+ip link add link eth1 name eth1.30 type vlan id 30
+ip addr add 10.9.30.1/24 dev eth1.30
+ip link set eth1.30 up
+
+ip link add link eth1 name eth1.40 type vlan id 40
+ip addr add 10.9.40.1/24 dev eth1.40
+ip link set eth1.40 up
+
+# demarage des tunnels wireguard
+[ -f /etc/wireguard/wg0.conf ] && wg-quick up wg0
+[ -f /etc/wireguard/wg1.conf ] && wg-quick up wg1
+
+# Nat faire le masquerade vers internet
+iptables -t nat -F
+iptables -t nat -A POSTROUTING -s 10.9.0.0/16 -o eth0 -j MASQUERADE
+
+# polioitiques de par feu
+iptables -F
+iptables -P INPUT DROP
+iptables -P FORWARD DROP
+iptables -P OUTPUT ACCEPT
+
+# trafic accepte a destination de la passerelle
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -p icmp -j ACCEPT
+iptables -A INPUT -i eth0 -p udp --dport 51820 -j ACCEPT
+
+# traffic traversant
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# sortie du reseau prive vers internet
+iptables -A FORWARD -s 10.9.0.0/16 -o eth0 -j ACCEPT
+
+# pour l'admin (vlan 40) acces total en sortie
+iptables -A FORWARD -i eth1.40 -j ACCEPT
+
+# acces DMZ (VLAN 20) et VoIP (VLAN 30) par employes, site secondaire et nomades
+for source in eth1.10 wg0 wg1; do
+    # DNS interne (10.9.20.10)
+    iptables -A FORWARD -i $source -o eth1.20 -d 10.9.20.10 -p udp --dport 53 -j ACCEPT
+    iptables -A FORWARD -i $source -o eth1.20 -d 10.9.20.10 -p tcp --dport 53 -j ACCEPT
+
+    # Annuaire LDAP / LDAPS (10.9.20.20)
+    iptables -A FORWARD -i $source -o eth1.20 -d 10.9.20.20 -p tcp -m multiport --dports 389,636 -j ACCEPT
+
+    # Intranet / Nextcloud HTTP et HTTPS (10.9.20.30)
+    iptables -A FORWARD -i $source -o eth1.20 -d 10.9.20.30 -p tcp -m multiport --dports 80,443 -j ACCEPT
+
+    # VoIP Asterisk (10.9.30.10) : signalisation SIP (5060/5061) et flux audio RTP (10000-20000)
+    iptables -A FORWARD -i $source -o eth1.30 -d 10.9.30.10 -p udp -m multiport --dports 5060,5061 -j ACCEPT
+    iptables -A FORWARD -i $source -o eth1.30 -d 10.9.30.10 -p tcp -m multiport --dports 5060,5061 -j ACCEPT
+    iptables -A FORWARD -i $source -o eth1.30 -d 10.9.30.10 -p udp --dport 10000:20000 -j ACCEPT
+done
+
+# sorties du vlan 30 (voIP) vers site secondaire (wg0) et nomades (wg1)
+iptables -A FORWARD -i eth1.30 -o wg0 -j ACCEPT
+iptables -A FORWARD -i eth1.30 -o wg1 -j ACCEPT

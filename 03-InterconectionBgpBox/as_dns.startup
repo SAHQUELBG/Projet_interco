@@ -1,0 +1,4 @@
+ip address add 120.0.145.130/25 dev eth0
+ip route add default via 120.0.145.129
+
+dnsmasq --no-daemon --no-resolv --no-hosts --addn-hosts=/etc/hosts.dns --listen-address=120.0.145.130 &

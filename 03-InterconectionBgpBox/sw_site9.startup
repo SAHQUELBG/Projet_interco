@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# creation du bridge avec filtrage VLAN 802.1Q active
+ip link add name br0 type bridge vlan_filtering 1
+ip link set br0 up
+
+# rattachement des 6 interfaces au switch et suppression du VLAN 1 par defaut
+for IFACE in eth0 eth1 eth2 eth3 eth4 eth5; do
+    ip link set $IFACE master br0
+    ip link set $IFACE up
+    bridge vlan del dev $IFACE vid 1
+done
+
+# port eth0 : en trunk vers gw_site9 pour tous les vlan
+bridge vlan add dev eth0 vid 10
+bridge vlan add dev eth0 vid 20
+bridge vlan add dev eth0 vid 30
+bridge vlan add dev eth0 vid 40
+
+# ports en access vers les equipements de chaque vlan
+bridge vlan add dev eth1 vid 10 pvid untagged   # VLAN 10 employes
+bridge vlan add dev eth2 vid 20 pvid untagged   # VLAN 20 serveurs dmz
+bridge vlan add dev eth3 vid 30 pvid untagged   # VLAN 30 voIP
+bridge vlan add dev eth4 vid 40 pvid untagged   # VLAN 40 admin
+
+# port eth5 trunk vers dhcp (tag de vlan 10 et 30)
+bridge vlan add dev eth5 vid 10
+bridge vlan add dev eth5 vid 30

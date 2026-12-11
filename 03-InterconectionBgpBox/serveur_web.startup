@@ -1,0 +1,16 @@
+ip address add 120.0.145.131/25 dev eth0
+ip route add default via 120.0.145.129
+
+mkdir -p /var/www/html
+cat << 'EOF' > /var/www/html/index.html
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Site Groupe 9 - AS 9</title></head>
+<body>
+  <h1>Serveur WEB du groupe 9.</h1>
+  <p>Service HTTP opérationnel sur 120.0.145.131</p>
+</body>
+</html>
+EOF
+
+python3 -m http.server 80 --directory /var/www/html &

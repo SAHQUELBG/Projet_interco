@@ -1,0 +1,6 @@
+mkdir -p as_dns/etc
+cat << 'EOF' > as_dns/etc/hosts.dns
+120.0.145.130   dns.as9.fr
+120.0.145.131   www.groupe9.fr intranet.groupe9.fr
+120.0.146.2     site9.groupe9.fr
+EOF
